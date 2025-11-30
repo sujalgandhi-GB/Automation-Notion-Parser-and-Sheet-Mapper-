@@ -1,13 +1,13 @@
 /// <reference types="google-apps-script" />
 
 // 1) Flags and logger globals for GAS – set BEFORE imports that use `log`
-;(globalThis as any).DEBUG = true;
-;(globalThis as any).DRY_RUN = false;
+; (globalThis as any).DEBUG = true;
+; (globalThis as any).DRY_RUN = false;
 
-;(globalThis as any).log = {
+; (globalThis as any).log = {
   debug: (...a: any[]) => Logger.log(["DEBUG", ...a].map(String).join(" ")),
-  info:  (...a: any[]) => Logger.log(["INFO ", ...a].map(String).join(" ")),
-  warn:  (...a: any[]) => Logger.log(["WARN ", ...a].map(String).join(" ")),
+  info: (...a: any[]) => Logger.log(["INFO ", ...a].map(String).join(" ")),
+  warn: (...a: any[]) => Logger.log(["WARN ", ...a].map(String).join(" ")),
   error: (...a: any[]) => Logger.log(["ERROR", ...a].map(String).join(" ")),
 };
 
@@ -21,12 +21,17 @@ import { runPeopleActivityJob } from "../jobs/peopleActivityJobs"; // <- singula
 
 // 3) Expose GAS entrypoints on globalThis
 
-;(globalThis as any).testRun = function (): string {
+; (globalThis as any).testRun = function (): string {
   return testRunCore();
 };
 
 // Example job entrypoint (stub – fill pageIds & client later)
-;(globalThis as any).notionPeopleActivityDaily = function (): void {
+; (globalThis as any).notionPeopleActivityDaily = function (): void {
   const pageIds: string[] = []; // TODO: pull from config / sheet
   // runPeopleActivityJob(notionGas, pageIds); // once notionGas is wired
+};
+
+import { testSyncSampleData } from "./debug";
+; (globalThis as any).testSyncSampleData = function (): void {
+  testSyncSampleData();
 };
