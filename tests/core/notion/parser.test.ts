@@ -7,7 +7,7 @@ describe('NotionParser', () => {
     let samplePage: NotionPage;
 
     beforeAll(() => {
-        const samplePath = path.join(__dirname, '../../node/Sample.json');
+        const samplePath = path.join(__dirname, '../../node/sample.json');
         const fileContent = fs.readFileSync(samplePath, 'utf-8');
         samplePage = JSON.parse(fileContent) as NotionPage;
     });

@@ -1,4 +1,6 @@
 import { build } from "esbuild";
+import fs from "fs";
+
 await build({
   entryPoints: ["./src/gas/gas.entry.ts"],
   bundle: true,
@@ -13,10 +15,17 @@ await build({
   footer: {
     js: `function testRun() {
       return globalThis.testRun && globalThis.testRun()
+      }
+      function testSyncSampleData() {
+        return globalThis.testSyncSampleData && globalThis.testSyncSampleData()
       }`
   }
 }).then(() => {
-  const fs = require('fs');
   fs.copyFileSync('appsscript.json', 'build/appsscript.json');
-  console.log('Copied appsscript.json to build/');
-}).catch(() => process.exit(1));
+  fs.mkdirSync('build/data', { recursive: true });
+  fs.copyFileSync('src/gas/data/example.json', 'build/example.html');
+  console.log('Copied appsscript.json and example.html to build/');
+}).catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

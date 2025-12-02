@@ -10,9 +10,15 @@
       "vitest/globals",
       "vite/client",
       "node"
-    ]
+    ],
+    "resolveJsonModule": true
   },
-  "include": ["src/**/*.ts", "tests/**/*.ts"],
-  "exclude": ["build", "dist"]
+  "include": [
+    "src/**/*.ts",
+    "tests/**/*.ts"
+  ],
+  "exclude": [
+    "build",
+    "dist"
+  ]
 }
-
