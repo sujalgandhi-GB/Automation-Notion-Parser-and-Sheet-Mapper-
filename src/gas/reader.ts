@@ -33,10 +33,23 @@ export function readAsObjects<T>(
 
 // Example: Mandates Reader
 export type MandateRow = {
-    id: string;
-    title: string;
-    owner: string;
-    status: string;
+    Id: string;
+    Mandate_Status: string;
+    Name: string;
+    Position: string;
+    Team_Current: string;
+    Team_Previous: string;
+    Mandate_Date: string;
+    Hours_Initial: number;
+    Hours_Current: number;
+    Availability_avg_h_w: string;
+    Email_Org: string;
+    Created_Profile: string;
+    Notion_Page_URL: string;
+    Error_Detection: string;
+    Last_Update: string;
+    Start_Date: string;
+    Hours_decimal: number | string;
 };
 
 export function readMandates(): MandateRow[] {

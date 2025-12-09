@@ -31,7 +31,11 @@ import { runPeopleActivityJob } from "../jobs/peopleActivityJobs"; // <- singula
   // runPeopleActivityJob(notionGas, pageIds); // once notionGas is wired
 };
 
-import { testSyncSampleData } from "./debug";
+import { testSyncSampleData, testMandateSync } from "./debug";
 ; (globalThis as any).testSyncSampleData = function (): void {
   testSyncSampleData();
+};
+
+; (globalThis as any).testMandateSync = function (): void {
+  testMandateSync();
 };

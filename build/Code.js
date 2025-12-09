@@ -150,10 +150,23 @@
       // TODO: Replace with actual ID
       sheetName: "Mandates",
       columns: {
-        id: "Mandate ID",
-        title: "Title",
-        owner: "Owner",
-        status: "Status"
+        Id: "Greybox ID",
+        Mandate_Status: "Mandate (Status)",
+        Name: "Name",
+        Position: "Position",
+        Team_Current: "Team (Current)",
+        Team_Previous: "Team (Previous)",
+        Mandate_Date: "Mandate (Date)",
+        Hours_Initial: "Hours (Initial)",
+        Hours_Current: "Hours (Current)",
+        Availability_avg_h_w: "Availability (avg h/w)",
+        Email_Org: "Email (Org)",
+        Created_Profile: "Created (Profile)",
+        Notion_Page_URL: "Notion Page URL",
+        Error_Detection: "Error Detection",
+        Last_Update: "Last Update",
+        Start_Date: "Start Date",
+        Hours_decimal: "Hours (decimal)"
       }
     },
     tasks: {
@@ -201,14 +214,127 @@
   }
 
   // src/gas/writer.ts
+  function writeObjects(configKey, rows, mode = "APPEND" /* APPEND */) {
+    if (rows.length === 0) return;
+    const cfg = SHEETS[configKey];
+    const sheet = getOrCreateSheet(configKey);
+    const lastCol = sheet.getLastColumn();
+    if (lastCol === 0) throw new Error(`Sheet "${cfg.sheetName}" has no headers.`);
+    const headerRow = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map((x) => String(x || "").trim());
+    const fieldToHeader = cfg.columns;
+    const fieldToColIdx = {};
+    for (const field in fieldToHeader) {
+      const headerText = fieldToHeader[field];
+      const idx = headerRow.indexOf(headerText);
+      if (idx !== -1) {
+        fieldToColIdx[field] = idx;
+      } else {
+        console.warn(`Header "${headerText}" (for field "${field}") not found in sheet "${cfg.sheetName}". Data for this field will be skipped.`);
+      }
+    }
+    const outputValues = rows.map((obj) => {
+      var _a;
+      const rowData = new Array(lastCol).fill("");
+      for (const field in fieldToColIdx) {
+        const colIdx = fieldToColIdx[field];
+        rowData[colIdx] = (_a = obj[field]) != null ? _a : "";
+      }
+      return rowData;
+    });
+    if (mode === "OVERWRITE" /* OVERWRITE */) {
+      const lastRow = sheet.getLastRow();
+      if (lastRow > 1) {
+        sheet.getRange(2, 1, lastRow - 1, lastCol).clearContent();
+      }
+    }
+    let startRow = 2;
+    if (mode === "APPEND" /* APPEND */) {
+      startRow = sheet.getLastRow() + 1;
+    }
+    sheet.getRange(startRow, 1, outputValues.length, lastCol).setValues(outputValues);
+  }
   function appendRows(configKey, rows) {
     const sheet = getOrCreateSheet(configKey);
     if (rows.length === 0) return;
     sheet.getRange(sheet.getLastRow() + 1, 1, rows.length, rows[0].length).setValues(rows);
   }
+  function writeMandates(rows) {
+    writeObjects("mandates", rows, "OVERWRITE" /* OVERWRITE */);
+  }
   function writePeople(rows) {
     appendRows("people", rows);
   }
+
+  // src/jobs/mandatesJob.ts
+  var getTitle = (p) => {
+    var _a, _b;
+    return ((_b = (_a = p == null ? void 0 : p.title) == null ? void 0 : _a[0]) == null ? void 0 : _b.plain_text) || "";
+  };
+  var getRichText = (p) => {
+    var _a, _b;
+    return ((_b = (_a = p == null ? void 0 : p.rich_text) == null ? void 0 : _a[0]) == null ? void 0 : _b.plain_text) || "";
+  };
+  var getSelect = (p) => {
+    var _a, _b;
+    return ((_a = p == null ? void 0 : p.select) == null ? void 0 : _a.name) || ((_b = p == null ? void 0 : p.status) == null ? void 0 : _b.name) || "";
+  };
+  var getRelation = (p) => {
+    var _a;
+    return ((_a = p == null ? void 0 : p.relation) == null ? void 0 : _a.map((x) => x.id).join(", ")) || "";
+  };
+  var getDateStart = (p) => {
+    var _a;
+    return ((_a = p == null ? void 0 : p.date) == null ? void 0 : _a.start) || "";
+  };
+  var getNumber = (p) => {
+    var _a;
+    return (_a = p == null ? void 0 : p.number) != null ? _a : "";
+  };
+  var getEmail = (p) => (p == null ? void 0 : p.email) || "";
+  var getCreatedTime = (p) => (p == null ? void 0 : p.created_time) || "";
+  var getRollup = (p) => {
+    if (!(p == null ? void 0 : p.rollup)) return "";
+    const r = p.rollup;
+    if (r.type === "array") {
+      return r.array.map((x) => {
+        var _a;
+        if (x.type === "relation") return x.relation.map((r2) => r2.id).join(", ");
+        if (x.type === "multi_select") {
+          return x.multi_select.map((m) => m.name).join(", ");
+        }
+        if (x.type === "status") return x.status.name;
+        if (x.type === "date") return (_a = x.date) == null ? void 0 : _a.start;
+        if (x.type === "number") return x.number;
+        return JSON.stringify(x);
+      }).join(", ");
+    }
+    return "";
+  };
+  var mapPageToMandateRow = (page) => {
+    const props = page.properties || {};
+    const firstName = getRichText(props["First Name"]);
+    const lastName = getRichText(props["Last Name"]);
+    const greyboxId = firstName && lastName ? `${firstName}.${lastName}` : firstName || lastName || "";
+    return {
+      Id: greyboxId,
+      Mandate_Status: getSelect(props["Mandate (Status)"]),
+      Name: getTitle(props["Name"]),
+      Position: getRelation(props["Position (Current)"]),
+      Team_Current: getRelation(props["Team (Current)"]) || getRollup(props["(L) Team (Current)"]),
+      Team_Previous: getRelation(props["Team (Previous)"]),
+      Mandate_Date: getDateStart(props["Mandate (Date)"]),
+      Hours_Initial: getNumber(props["Hours (Initial)"]),
+      Hours_Current: getNumber(props["Hours (Current)"]),
+      Availability_avg_h_w: getRichText(props["Availability (avg h/w)"]),
+      Email_Org: getEmail(props["Email (Org)"]),
+      Created_Profile: getCreatedTime(props["Created (Profile)"]),
+      Notion_Page_URL: page.url || "",
+      Error_Detection: "",
+      Last_Update: page.last_edited_time || "",
+      Start_Date: getDateStart(props["Mandate (Date)"]),
+      Hours_decimal: ""
+    };
+  };
 
   // src/gas/debug.ts
   function testSyncSampleData() {
@@ -224,6 +350,14 @@
     });
     Logger.log("Successfully wrote sample data to People sheet");
   }
+  function testMandateSync() {
+    const html = HtmlService.createHtmlOutputFromFile("example").getContent();
+    const data = JSON.parse(html);
+    const pages = data.object === "list" ? data.results : [data];
+    const rows = pages.map(mapPageToMandateRow);
+    writeMandates(rows);
+    Logger.log(`Successfully wrote ${rows.length} mandate rows.`);
+  }
 
   // src/gas/gas.entry.ts
   globalThis.DEBUG = true;
@@ -234,19 +368,25 @@
     warn: (...a) => Logger.log(["WARN ", ...a].map(String).join(" ")),
     error: (...a) => Logger.log(["ERROR", ...a].map(String).join(" "))
   };
-  globalThis.testRun = function () {
+  globalThis.testRun = function() {
     return testRunCore();
   };
-  globalThis.notionPeopleActivityDaily = function () {
+  globalThis.notionPeopleActivityDaily = function() {
     const pageIds = [];
   };
-  globalThis.testSyncSampleData = function () {
+  globalThis.testSyncSampleData = function() {
     testSyncSampleData();
+  };
+  globalThis.testMandateSync = function() {
+    testMandateSync();
   };
 })();
 function testRun() {
-  return globalThis.testRun && globalThis.testRun()
-}
-function testSyncSampleData() {
-  return globalThis.testSyncSampleData && globalThis.testSyncSampleData()
-}
+      return globalThis.testRun && globalThis.testRun()
+      }
+      function testSyncSampleData() {
+        return globalThis.testSyncSampleData && globalThis.testSyncSampleData()
+      }
+      function testMandateSync() {
+        return globalThis.testMandateSync && globalThis.testMandateSync()
+      }

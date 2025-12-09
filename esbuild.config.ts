@@ -18,6 +18,9 @@ await build({
       }
       function testSyncSampleData() {
         return globalThis.testSyncSampleData && globalThis.testSyncSampleData()
+      }
+      function testMandateSync() {
+        return globalThis.testMandateSync && globalThis.testMandateSync()
       }`
   }
 }).then(() => {
