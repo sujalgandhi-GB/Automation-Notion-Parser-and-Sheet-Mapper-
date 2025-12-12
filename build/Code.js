@@ -265,6 +265,41 @@
     appendRows("people", rows);
   }
 
+  // src/jobs/idResolvers.ts
+  var positionIdToName = /* @__PURE__ */ new Map([
+    ["25b815dd-f30b-80d2-bf77-f92144a63377", "Content Creator"],
+    ["23a815dd-f30b-80b0-81ff-f5e2dc0121c4", "Intern"],
+    ["236815dd-f30b-8081-91e7-d23a7987d608", "Team Lead"],
+    ["236815dd-f30b-800e-b297-fe2fab896082", "Knowledge Lead"],
+    ["23a815dd-f30b-8058-9fa3-cf17db92c919", "Volunteer"],
+    ["236815dd-f30b-800f-8aa0-e3f12baf84f5", ""],
+    ["25b815dd-f30b-8044-8089-c72e5e8ee712", "Software Developer"]
+  ]);
+  var teamIdToName = /* @__PURE__ */ new Map([
+    ["f47d2383-8e95-4ed8-9371-4c20214d4b5c", "wil-uni-nottingham"],
+    ["91d4c937-8e3d-49c8-8b41-0803d75e00e7", "marketing"],
+    ["ac2ec250-e593-4481-9085-aa1f3bad008e", "wil-uni-georgebrown-ux"],
+    ["8d350a9c-6df3-46b8-8d97-622f7f787520", "wil-codex-georgebrown-biz2"],
+    ["7fd7acb1-c741-439e-b224-c629b7e00077", "wil-uni-volunteers2024"],
+    ["5d4bb5e8-a244-4968-bff2-1770592b9fd9", "wil-admin-scrum"],
+    ["770a0a5a-1b9f-46ea-b8e7-f4348e0d3509", "wil-admin-thejobhackers"],
+    ["8ed4eb04-9f3c-4e64-a195-214800c78b95", "wil-marketing-hyperisland"],
+    ["d167817b-c1c3-4bcd-8872-f1b8a28c5716", "wil-uni-asu-mesh"],
+    ["28eea0a8-a1a7-4e44-85a7-62bef5f72acc", "wil-codex-volunteers2023"],
+    ["919d4796-1a23-4f49-a995-aaaf70dc9942", "wil-uni-ccsu-blue"],
+    ["5e2eb06f-f066-4073-bb91-74846ffbffb8", "wil-codex-cbu"],
+    ["59fb8c60-18b6-4844-bab1-2b78b74d137d", "wil-codex-georgebrown-biz"],
+    ["113815dd-f30b-8097-902e-eaa57e7746c9", "wil-codex-it"]
+  ]);
+  function resolvePosition(id) {
+    if (!id) return "";
+    return positionIdToName.get(id) || "";
+  }
+  function resolveTeams(ids) {
+    if (!ids || ids.length === 0) return "";
+    return ids.map((id) => teamIdToName.get(id)).filter((name) => name).join(", ");
+  }
+
   // src/jobs/mandatesJob.ts
   var getTitle = (p) => {
     var _a, _b;
@@ -278,9 +313,9 @@
     var _a, _b;
     return ((_a = p == null ? void 0 : p.select) == null ? void 0 : _a.name) || ((_b = p == null ? void 0 : p.status) == null ? void 0 : _b.name) || "";
   };
-  var getRelation = (p) => {
+  var getRelationIds = (p) => {
     var _a;
-    return ((_a = p == null ? void 0 : p.relation) == null ? void 0 : _a.map((x) => x.id).join(", ")) || "";
+    return ((_a = p == null ? void 0 : p.relation) == null ? void 0 : _a.map((x) => x.id)) || [];
   };
   var getDateStart = (p) => {
     var _a;
@@ -315,13 +350,20 @@
     const firstName = getRichText(props["First Name"]);
     const lastName = getRichText(props["Last Name"]);
     const greyboxId = firstName && lastName ? `${firstName}.${lastName}` : firstName || lastName || "";
+    const positionIds = getRelationIds(props["Position (Current)"]);
+    const positionName = resolvePosition(positionIds[0]);
+    const teamCurrentIds = getRelationIds(props["Team (Current)"]);
+    const teamCurrentName = resolveTeams(teamCurrentIds);
+    const teamPreviousIds = getRelationIds(props["Team (Previous)"]);
+    const teamPreviousName = resolveTeams(teamPreviousIds);
+    const teamCurrentFinal = teamCurrentName || getRollup(props["(L) Team (Current)"]);
     return {
       Id: greyboxId,
       Mandate_Status: getSelect(props["Mandate (Status)"]),
       Name: getTitle(props["Name"]),
-      Position: getRelation(props["Position (Current)"]),
-      Team_Current: getRelation(props["Team (Current)"]) || getRollup(props["(L) Team (Current)"]),
-      Team_Previous: getRelation(props["Team (Previous)"]),
+      Position: positionName || positionIds.join(", "),
+      Team_Current: teamCurrentFinal,
+      Team_Previous: teamPreviousName || teamPreviousIds.join(", "),
       Mandate_Date: getDateStart(props["Mandate (Date)"]),
       Hours_Initial: getNumber(props["Hours (Initial)"]),
       Hours_Current: getNumber(props["Hours (Current)"]),

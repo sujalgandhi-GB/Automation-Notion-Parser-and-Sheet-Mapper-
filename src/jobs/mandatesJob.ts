@@ -1,4 +1,5 @@
 import type { INotionClientSync } from "../clients/notion/base";
+import { resolvePosition, resolveTeams } from "./idResolvers";
 import { writeMandates } from "../gas/writer";
 import { MandateRow } from "../gas/reader";
 
@@ -13,6 +14,7 @@ const getRichText = (p: any) => p?.rich_text?.[0]?.plain_text || "";
 const getSelect = (p: any) => p?.select?.name || p?.status?.name || "";
 const getMultiSelect = (p: any) => p?.multi_select?.map((x: any) => x.name).join(", ") || "";
 const getRelation = (p: any) => p?.relation?.map((x: any) => x.id).join(", ") || "";
+const getRelationIds = (p: any) => p?.relation?.map((x: any) => x.id) || [];
 const getDateStart = (p: any) => p?.date?.start || "";
 const getNumber = (p: any) => p?.number ?? "";
 const getEmail = (p: any) => p?.email || "";
@@ -46,13 +48,26 @@ export const mapPageToMandateRow = (page: any): MandateRow => {
     const lastName = getRichText(props["Last Name"]);
     const greyboxId = (firstName && lastName) ? `${firstName}.${lastName}` : (firstName || lastName || "");
 
+    // Resolve Position and Team IDs to names
+    const positionIds = getRelationIds(props["Position (Current)"]);
+    const positionName = resolvePosition(positionIds[0]);
+
+    const teamCurrentIds = getRelationIds(props["Team (Current)"]);
+    const teamCurrentName = resolveTeams(teamCurrentIds);
+
+    const teamPreviousIds = getRelationIds(props["Team (Previous)"]);
+    const teamPreviousName = resolveTeams(teamPreviousIds);
+
+    // Fallback to rollup if needed
+    const teamCurrentFinal = teamCurrentName || getRollup(props["(L) Team (Current)"]);
+
     return {
         Id: greyboxId,
         Mandate_Status: getSelect(props["Mandate (Status)"]),
         Name: getTitle(props["Name"]),
-        Position: getRelation(props["Position (Current)"]),
-        Team_Current: getRelation(props["Team (Current)"]) || getRollup(props["(L) Team (Current)"]),
-        Team_Previous: getRelation(props["Team (Previous)"]),
+        Position: positionName || positionIds.join(", "),
+        Team_Current: teamCurrentFinal,
+        Team_Previous: teamPreviousName || teamPreviousIds.join(", "),
         Mandate_Date: getDateStart(props["Mandate (Date)"]),
         Hours_Initial: getNumber(props["Hours (Initial)"]),
         Hours_Current: getNumber(props["Hours (Current)"]),
